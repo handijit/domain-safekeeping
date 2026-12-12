@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+First release under the `@handijitcom` scope: previously `@handijit/domain-safekeeping` 0.1.2,
+unpublished and used by no program, rebuilt against the service engine's `safekeeping` module.
+The three entries are the same (`@handijitcom/domain-safekeeping`, `/sqlite`, `/testing`). The
+archive source and this one were run side by side on 28,000 random calls of the pure rules and
+60 random SQLite scenarios (1,800 operations); with the names below mapped they differ only in
+the deliberate changes listed here.
+
+### Changed
+
+- **Renamed** to `@handijitcom/domain-safekeeping` on `@handijitcom/data` 2.1, `date` 1,
+  `decimal` 1, `domain-party` 1.1, `domain-stock` 1.0.1, `doc-template` 1, `document-theme` 1.2
+  and `tr` 1.1.
+- The owner is a `party_account` (`accountId`, `accountName`, `accountPhone`); the phone is the
+  account's contact's E.164 number. `contactInUse` answers domain-party's `isContactInUse` for a
+  contact whose accounts hold open goods.
+- Built-in types are `tire_set` and `general`.
+- Refusals use ORTAK §10's codes with `details.reason` (`SAFEKEEPING_REFUSAL_CODES`,
+  `safekeepingError`); a label problem is `details.problem`.
+- An item's and a period's `version` is required on a change (`INVALID` on `version`).
+- A notice's recipient is E.164 for SMS, WhatsApp and a call, an address for e-mail.
+- Slips and labels are `@handijitcom/doc-template` templates (`safekeepingTemplates`, the data
+  builders) on `document-theme`'s papers; the pick list and the hand-back slip on A5 and 80 mm.
+- One schema step (`SAFEKEEPING_SCHEMA_SQL`, `SAFEKEEPING_MODULE`); the full-text index is
+  data's search index. `onStokEvent` is `onStockEvent`.
+
+### Removed
+
+- The substitute left with a customer (`SUBSTITUTE_TYPE`, `issueSubstitute`,
+  `returnSubstitute`, `substituteSlip`; service engine Ek A, "Emanet tüp", 1.0 E15).
+- `@handijitcom/print` label and receipt layouts (`ITEM_LABEL_60X40`, `ITEM_LABEL_100X50`,
+  `BIN_LABEL_60X40`, `intakeSlip`, `releaseSlip`, `pickListSlip`).
+- The `program-tools` contract step and the vendored tarballs.
+
+### Fixed
+
+- The search index's temporary table was made once per service; a first write rolled back took
+  it with it and every later intake failed.
