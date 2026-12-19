@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
+### Changed
+
+- `NotifyDueInput.send`'s doc comment no longer names the message add-on (D43: no add-ons); the
+  program tells the owner in its own way and the module logs what went out.
+
 ## [1.0.0] - 2026-12-12
 
 First release under the `@handijitcom` scope: previously `@handijit/domain-safekeeping` 0.1.2,

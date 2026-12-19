@@ -226,7 +226,7 @@ type NoticeSend = {
 
 /** A run of the notice schedule: each due item's notice sent by `send`, then logged. */
 type NotifyDueInput = Omit<NoticesDueQuery, "limit" | "after"> & {
-  /** Sends one item's notice (the message add-on) and says what went out; null skips the item. */
+  /** Tells one item's owner in the program's own way and says what went out; null skips the item. */
   send: (row: NoticeDueRow) => NoticeSend | null;
 };
 
