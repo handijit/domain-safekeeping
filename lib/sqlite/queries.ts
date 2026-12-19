@@ -102,7 +102,7 @@ type FactRow = ItemRow & {
 };
 
 /**
- * Open items waiting for their owners at least `minDays` (data contract D2: the waiting day is
+ * Open items waiting for their owners at least `minDays` (the waiting day is
  * the position's), the longest waiting first, with their notices and whether one is due by the
  * interval. Keyset pages.
  */

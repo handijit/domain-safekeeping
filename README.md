@@ -25,7 +25,7 @@ and the **slips and labels** as `@handijitcom/doc-template` templates.
   `stock_location`; a job, an object, a message and a period's charge are polymorphic
   (`workorder.work_order`, `asset.object`, `communication.message`).
 - **Refusals in ORTAK §10's codes** with the refusal in `details.reason`.
-- **Printed only through the shared mechanism (D29, D30):** the templates use
+- **Printed only through the shared mechanism (ORTAK §15):** the templates use
   `@handijitcom/document-theme`'s letterhead, boxes, tables and label blocks, and print only the
   user's company.
 
@@ -256,7 +256,7 @@ A push to `master` with a version not yet on npm publishes it with provenance (`
 - Refusal codes follow ORTAK §10 (see [Errors](#errors)); `LABEL_MISMATCH`, `BIN_OCCUPIED` and
   `OPEN_SAFEKEEPING` are reasons now, and the label problem is `details.problem`.
 - The substitute left with a customer (`issueSubstitute`, `returnSubstitute`, `substituteSlip`)
-  is gone (service engine Ek A, "Emanet tüp").
+  is gone (not in the service engine's scope).
 - Printing moved from `@handijitcom/print` layouts to `doc-template` templates.
 - `onStokEvent` is `onStockEvent`; one schema step replaces versions 1 and 2.
 

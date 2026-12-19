@@ -15,8 +15,8 @@ import type {
 import { SAFEKEEPING_TEXTS } from "./texts";
 import type { SafekeepingTexts } from "./texts";
 
-// The slips and labels of the module as `@handijitcom/doc-template` templates (D29: the look,
-// the papers, the letterhead and the footer are `@handijitcom/document-theme`'s; D30: only the
+// The slips and labels of the module as `@handijitcom/doc-template` templates (ORTAK §15: the
+// look, the papers, the letterhead and the footer are `@handijitcom/document-theme`'s; only the
 // user's company is printed). A program installs `safekeepingTemplates()` in its template store
 // and renders the data the builders below give; a user may change an installed template like any
 // other. The days are formatted by the template language in the company's time zone.
@@ -127,7 +127,7 @@ type PrintOptions = {
   texts?: SafekeepingTexts;
 };
 
-/** Options of the slips' data: the program's own company (`data_company`, D30). */
+/** Options of the slips' data: the program's own company (`data_company`). */
 type SlipOptions = PrintOptions & { company: PrintCompany };
 
 const seasonWord = (
