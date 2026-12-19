@@ -119,6 +119,18 @@ describe("the templates", () => {
     );
     expect(own.intake.name).toBe("Takım fişi");
     expect(own.intake.source).toContain("Kod \\{{x}} &lt;b&gt;");
+    // A program that takes no signature on paper prints the slips without their boxes.
+    expect(templates.intake.source).toContain("hd-signs");
+    const unsigned = safekeepingTemplates(undefined, {
+      signatures: false,
+    });
+    for (const layout of [
+      "intake",
+      "intakeRoll",
+      "release",
+      "releaseRoll",
+    ] as const)
+      expect(unsigned[layout].source).not.toContain("hd-signs");
   });
 
   test("the intake slip: a tyre set with its columns, the period and the bar code", () => {

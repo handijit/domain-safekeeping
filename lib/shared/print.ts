@@ -322,16 +322,20 @@ const text = (value: string): string =>
  * the pick list on an A5 sheet and an 80 mm roll (the theme's letterhead, field boxes, table,
  * signature boxes and footer), the item label on 60 × 40 and 100 × 50 mm and the bin label on
  * 60 × 40 mm (the theme's label blocks, a Code 128 bar code). Their headings are the texts'
- * (`SAFEKEEPING_TEXTS.print` by default).
+ * (`SAFEKEEPING_TEXTS.print` by default). `signatures: false` leaves the slips' signature boxes
+ * (Teslim eden, Teslim alan) out, for a program that takes no signature on paper.
  */
 const safekeepingTemplates = (
-  texts: SafekeepingTexts = SAFEKEEPING_TEXTS
+  texts: SafekeepingTexts = SAFEKEEPING_TEXTS,
+  { signatures = true }: { readonly signatures?: boolean } = {}
 ): Readonly<Record<SafekeepingLayout, TemplateDefinition>> => {
   const p = texts.print;
   const field = (label: string, value: string, span = ""): string =>
     `<div class="hd-field${span}"><span class="hd-field__label">${text(label)}</span><span class="hd-field__value">${value}</span></div>`;
   const signs = (first: string, second: string): string =>
-    `<div class="hd-signs"><div><span class="hd-sign__title">${text(first)}</span></div><div><span class="hd-sign__title">${text(second)}</span></div></div>`;
+    signatures
+      ? `<div class="hd-signs"><div><span class="hd-sign__title">${text(first)}</span></div><div><span class="hd-sign__title">${text(second)}</span></div></div>`
+      : "";
   const intake = `{{> letterhead}}
 <div class="hd-boxes">
 ${field(p.label, "{{label}}", " hd-field--key")}

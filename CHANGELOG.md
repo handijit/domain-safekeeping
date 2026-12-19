@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
+### Added
+
+- `safekeepingTemplates(texts, { signatures: false })` prints the intake and hand-back slips
+  without their signature boxes (Teslim eden, Teslim alan), for a program that takes no
+  signature on paper. The boxes stay by default.
+
 ## [1.0.2] - 2026-12-19
 
 ### Fixed

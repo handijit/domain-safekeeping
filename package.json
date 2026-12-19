@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-safekeeping",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Customer goods kept by a business for Han Dijit programs: safekeeping records with a tyre set type, shelf bins from domain-stock locations, the first free bin, placement and hand-back by label scan, a custody ledger, a job close guard, uncollected items with a notice log and schedule, storage periods, occupancy, pick lists, slips and labels.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
