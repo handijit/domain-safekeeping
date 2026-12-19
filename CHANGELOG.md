@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
+### Fixed
+
+- The `@handijitcom/domain-stock` peer range accepts 2.x. Its 2.0.0 only removed
+  `warehouses.countActive()`, which this package does not use; a program on domain-stock 2 (D43)
+  no longer meets a peer conflict on install.
+
 ## [1.0.1] - 2026-12-19
 
 ### Changed
