@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+### Added
+
+- `moveSubject(type, fromId, toId, reason?)`: when two cards become one, moves the accounts of the
+  goods kept and the jobs, assets, messages and charges they name inside the merge's transaction
+  (`SubjectMover`, `SubjectMove`).
+
 ## [1.1.0] - 2026-12-20
 
 ### Added

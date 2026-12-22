@@ -40,6 +40,7 @@ and the **slips and labels** as `@handijitcom/doc-template` templates.
 - [Semantics](#semantics)
 - [Printing](#printing)
 - [Errors](#errors)
+- [Merged cards](#merged-cards)
 - [Contributing](#contributing)
 - [Releasing](#releasing)
 - [Migrating from @handijit/domain-safekeeping](#migrating-from-handijitdomain-safekeeping)
@@ -237,6 +238,25 @@ the data builders give what they read. Render them with `@handijitcom/doc-templa
 (`labelTaken`, `otherWarehouse`, `sameBin`, `binOccupied`, `overlap`, `otherItem`, `stepTaken`)
 and `BLOCKED` (`labelMismatch`, `openSafekeeping`); the name in parentheses is
 `details.reason`. A stale `version` is data's `VERSION_CONFLICT`.
+
+## Merged cards
+
+When two cards become one, `moveSubject(type, fromId, toId, reason?)` moves the accounts of the
+goods kept and the jobs, assets, messages and charges they name. Call it from domain-party's hooks,
+inside the merge's transaction; a merge refused later takes everything back.
+
+```ts
+const party = createPartyStore(data, {
+  onContactMerge: (from, to) => {
+    safekeeping.moveSubject("party.contact", from, to);
+  },
+  onAccountMerge: (from, to) => {
+    safekeeping.moveSubject("party.account", from, to);
+  },
+});
+```
+
+It answers `{ moved, merged }`; each moved row is journaled and keeps its version.
 
 ## Contributing
 

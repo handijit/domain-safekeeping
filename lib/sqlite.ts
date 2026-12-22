@@ -11,6 +11,7 @@ export {
 } from "./sqlite/schema";
 export type { MigrateSafekeepingOptions } from "./sqlite/schema";
 export { createSafekeepingService } from "./sqlite/service";
+export type { SubjectMove, SubjectMover } from "./sqlite/subject-move";
 export { SAFEKEEPING_TABLES } from "./sqlite/tables";
 
 export type { SafekeepingServiceOptions } from "./sqlite/context";

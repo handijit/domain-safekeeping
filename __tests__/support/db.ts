@@ -27,6 +27,7 @@ import {
 import type {
   SafekeepingService,
   SafekeepingServiceOptions,
+  SubjectMover,
 } from "../../lib/sqlite";
 
 /** 13 November 2026, 12:00 in Istanbul. */
@@ -56,8 +57,8 @@ type TestWorld = {
   db: DatabaseSync;
   data: DataContext;
   party: PartyStore;
-  stock: StockService;
-  sk: SafekeepingService;
+  stock: StockService & SubjectMover;
+  sk: SafekeepingService & SubjectMover;
   events: SafekeepingEvent[];
   /** Moves the clock. */
   advance: (milliseconds: number) => void;
@@ -96,7 +97,7 @@ const openWorld = (
     actor: () => "u1",
   });
   const events: SafekeepingEvent[] = [];
-  let sk: SafekeepingService | null = null;
+  let sk: (SafekeepingService & SubjectMover) | null = null;
   const product = createProductService(data);
   const stock = createStockService(data, {
     onEvent: (event) => sk?.onStockEvent(event),

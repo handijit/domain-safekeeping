@@ -94,6 +94,8 @@ import {
   removePeriod,
   savePeriod,
 } from "./records";
+import { createSubjectMover } from "./subject-move";
+import type { SubjectMover } from "./subject-move";
 
 /** The module's service face over one company file. */
 type SafekeepingService = {
@@ -200,10 +202,11 @@ const assertLabels = (options: SafekeepingServiceOptions): void => {
 const createSafekeepingService = (
   data: DataContext,
   options: SafekeepingServiceOptions = {}
-): SafekeepingService => {
+): SafekeepingService & SubjectMover => {
   assertLabels(options);
   const internals = makeInternals(data, options);
   return {
+    ...createSubjectMover(data),
     receive: (input) => receive(internals, input),
     update: (patch) => update(internals, patch),
     get: (itemId) => {
