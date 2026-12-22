@@ -1,6 +1,5 @@
 import { createSearchIndex } from "@handijitcom/data/node";
 import type { SearchIndex } from "@handijitcom/data/node";
-import type { SqlValue } from "@handijitcom/data/sqlite";
 
 import { ITEM_SELECT } from "./context";
 import type { Internals } from "./context";
@@ -18,33 +17,7 @@ const indexes = new WeakMap<Internals, SearchIndex>();
 const searchIndexOf = (internals: Internals): SearchIndex => {
   const known = indexes.get(internals);
   if (known !== undefined) return known;
-  const { db } = internals;
-  /**
-   * The index writes through this. An FTS5 table with `contentless_delete` can leave the
-   * connection's last insert rowid at one of its own record ids, past 2^53: node:sqlite then
-   * refuses to report it for this statement and for the next write that inserts nothing. The
-   * statement reads it as a bigint, and a one-row temporary table puts the connection's last
-   * rowid back to a small number.
-   */
-  const run = (sql: string, ...params: SqlValue[]) => {
-    const statement = db.prepare(sql) as ReturnType<typeof db.prepare> & {
-      setReadBigInts?: (enabled: boolean) => void;
-    };
-    statement.setReadBigInts?.(true);
-    statement.run(...params);
-    // Made on every write: a write rolled back takes the temporary table with it.
-    db.exec(
-      "CREATE TEMP TABLE IF NOT EXISTS safekeeping_rowid_reset (x INTEGER)"
-    );
-    db.prepare(
-      "INSERT OR REPLACE INTO safekeeping_rowid_reset (rowid, x) VALUES (1, 0)"
-    ).run();
-    return { changes: 0, lastId: 0 };
-  };
-  const index = createSearchIndex(
-    { all: internals.all, run } as Parameters<typeof createSearchIndex>[0],
-    FTS
-  );
+  const index = createSearchIndex(internals, FTS);
   indexes.set(internals, index);
   return index;
 };

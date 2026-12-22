@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-22
+
+### Changed
+
+- The search index deletes through data's `deleteFromSearchIndex`; the package's own copy of that
+  guard and its temporary table are gone.
+- Requires @handijitcom/data ^2.15.0.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

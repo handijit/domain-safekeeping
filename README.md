@@ -49,7 +49,7 @@ and the **slips and labels** as `@handijitcom/doc-template` templates.
 ## Requirements
 
 - Node.js 24 or later (`node:sqlite`), or Electron's utility process.
-- Peers: `@handijitcom/data` ^2.1, `@handijitcom/date` ^1, `@handijitcom/decimal` ^1,
+- Peers: `@handijitcom/data` ^2.15, `@handijitcom/date` ^1, `@handijitcom/decimal` ^1,
   `@handijitcom/doc-template` ^1, `@handijitcom/document-theme` ^1.2,
   `@handijitcom/domain-party` ^1.1, `@handijitcom/domain-stock` ^1.0.1, `@handijitcom/tr` ^1.1.
   The pure entry loads only data, date and tr at run time; the others are types and tables.
