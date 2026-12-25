@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-25
+
+### Fixed
+
+- The bin map and the free bins are read by the index of what is kept now, not from every item ever kept.
+
 ## [1.2.1] - 2026-12-22
 
 ### Changed

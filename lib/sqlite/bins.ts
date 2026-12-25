@@ -244,7 +244,7 @@ const treeOf = (internals: Internals, warehouseId: string) => {
     internals
       .all<{ bin: string }>(
         `SELECT bin_location_id AS bin FROM safekeeping_position
-         WHERE warehouse_id = ? AND status = 'stored'`,
+         WHERE warehouse_id = ? AND status = 'stored' AND closed_at IS NULL`,
         warehouseId
       )
       .map((row) => row.bin)
@@ -305,7 +305,8 @@ const binGrid = (
   const items = new Map(
     internals
       .all<ItemRow>(
-        `${ITEM_SELECT} WHERE p.warehouse_id = ? AND p.status = 'stored' AND i.deleted_at IS NULL`,
+        `${ITEM_SELECT} WHERE p.warehouse_id = ? AND p.status = 'stored' AND p.closed_at IS NULL
+           AND i.deleted_at IS NULL`,
         warehouseId
       )
       .map((row) => [row.bin_location_id!, toItem(row)])
