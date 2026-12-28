@@ -22,6 +22,7 @@ import type {
   Page,
   ReceiveInput,
   RecordRef,
+  RemoveInput,
   TireInput,
 } from "@handijitcom/domain-safekeeping";
 
@@ -29,6 +30,7 @@ import { assertPlaceable, binById, SUBTREE } from "./bins";
 import { ITEM_SELECT, NOTE_MAX, toItem } from "./context";
 import type { Internals, ItemRow } from "./context";
 import { writeCustody } from "./custody-write";
+import { refreshPosition } from "./derived";
 import { indexItem, SEARCH_SELECT } from "./search";
 
 /** The tyre columns of an item row, or all null for another type. */
@@ -172,6 +174,42 @@ const takeLabel = (
   return code;
 };
 
+/** An object's open items, the oldest first. */
+const openOfAsset = (internals: Internals, asset: RecordRef): Item[] =>
+  internals
+    .all<ItemRow>(
+      `${ITEM_SELECT} WHERE i.asset_type = ? AND i.asset_id = ? AND i.deleted_at IS NULL
+       AND p.closed_at IS NULL ORDER BY i.created_at, i.id`,
+      asset.type,
+      asset.id
+    )
+    .map(toItem);
+
+/** Asks before a second set of a car is taken in while its first is still kept. */
+const askSameAsset = (
+  internals: Internals,
+  asset: RecordRef | null,
+  type: string,
+  accept: readonly string[] | undefined
+): void => {
+  if (
+    !internals.asksSameAsset ||
+    asset === null ||
+    accept?.includes("same_asset") === true
+  )
+    return;
+  const labels = openOfAsset(internals, asset)
+    .filter((item) => item.type === type)
+    .map((item) => item.labelCode);
+  if (labels.length > 0)
+    internals.fail(
+      "sameAsset",
+      fillText(internals.texts.items.sameAsset, { labels: labels.join(", ") }),
+      "asset",
+      { accept: "same_asset", labels }
+    );
+};
+
 /** An intake: the record, its intake line and, when asked, its placement. */
 const receive = (internals: Internals, input: ReceiveInput): Item =>
   internals.data.transaction(() => {
@@ -197,6 +235,7 @@ const receive = (internals: Internals, input: ReceiveInput): Item =>
     const asset = checkRef(internals, input.asset, "asset");
     const plannedOutOn = checkPlanned(internals, input.plannedOutOn);
     const at = internals.moment(input.at, null);
+    askSameAsset(internals, asset, type, input.accept);
     const bin =
       input.binId == null
         ? null
@@ -290,6 +329,41 @@ const update = (internals: Internals, patch: ItemPatch): Item =>
       job: after.job,
     });
     return after;
+  });
+
+/**
+ * Deletes an intake made by mistake, whatever its status, with its storage periods: its bin and
+ * its label are free again. What was charged for it is the program's to take back.
+ */
+const remove = (internals: Internals, input: RemoveInput): Item =>
+  internals.data.transaction(() => {
+    const t = internals.texts;
+    const item = internals.requireItem(input.itemId);
+    const version = internals.version(input.version, t.items.version);
+    const reason = internals.text(
+      input.reason,
+      LIMITS.reason,
+      "reason",
+      t.custody.reasonLong
+    );
+    for (const period of internals.all<{ id: string; version: number }>(
+      "SELECT id, version FROM safekeeping_period WHERE item_id = ? AND deleted_at IS NULL",
+      item.id
+    ))
+      internals.stores.period.remove(period.id, period.version);
+    internals.stores.item.remove(
+      item.id,
+      version,
+      reason === "" ? {} : { reason }
+    );
+    refreshPosition(internals, item.id);
+    indexItem(internals, item.id);
+    internals.emit({
+      type: "safekeeping.item.removed",
+      itemId: item.id,
+      job: item.job,
+    });
+    return item;
   });
 
 /** The live item a scanned label names, or null. */
@@ -415,4 +489,14 @@ const pageOf = <Row extends ItemRow>(
   };
 };
 
-export { byLabel, list, pageSize, readCursor, receive, update };
+export {
+  byLabel,
+  checkAccount,
+  list,
+  openOfAsset,
+  pageSize,
+  readCursor,
+  receive,
+  remove,
+  update,
+};

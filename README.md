@@ -161,7 +161,7 @@ Constants (`BUILT_IN_TYPES`, `TIRE_TYPE`, `CUSTODY_KINDS`, `ITEM_STATUSES`, `OPE
 (`SAFEKEEPING_METHODS`, `SAFEKEEPING_WRITES`); the texts (`SAFEKEEPING_TEXTS`,
 `mergeSafekeepingTexts`, `fillText`); the rules (`labelKey`, `labelProblem`, `weekCodeProblem`,
 `normalizeTireSize`, `tireProblems`, `isRecordRef`, `isOpenStatus`, `foldCustody`,
-`waitingSinceOf`, `daysBefore`, `expectedNotices`, `noticeStepsProblem`, `dueNoticeStep`,
+`waitingSinceOf`, `daysBefore`, `isMonthDay`, `expectedNotices`, `noticeStepsProblem`, `dueNoticeStep`,
 `zonesFor`); printing (`safekeepingTemplates`, `SAFEKEEPING_TEMPLATE_KEYS`, `intakePrintData`,
 `releasePrintData`, `pickListPrintData`, `itemLabelData`, `binLabelData`).
 
@@ -170,17 +170,17 @@ Constants (`BUILT_IN_TYPES`, `TIRE_TYPE`, `CUSTODY_KINDS`, `ITEM_STATUSES`, `OPE
 `migrateSafekeepingSchema`, `safekeepingSchemaVersion`, `SAFEKEEPING_SCHEMA_SQL`,
 `SAFEKEEPING_SCHEMA_STEPS`, `SAFEKEEPING_SCHEMA_VERSION`, `SAFEKEEPING_MODULE`,
 `SAFEKEEPING_TABLES` and `createSafekeepingService(data, { timeZone, onEvent, texts, types,
-labels })`. The service:
+labels, ask })`. The service:
 
-| Group   | Methods                                                                                            |
-| ------- | -------------------------------------------------------------------------------------------------- |
-| Items   | `receive`, `update` (`version` required), `get`, `list`, `byLabel`, `history`                      |
-| Custody | `place`, `placeByScan`, `takeOut`, `markReady`, `release`, `releaseByScan`, `cancel`, `checkLabel` |
-| Bins    | `resolveBin`, `suggestBins`, `binContents`, `occupancy`, `binGrid`, `shelves`                      |
-| Reports | `weeklyFlow`, `pickList`, `uncollected`, `endingPeriods`, `noticeLog`                              |
-| Notices | `recordNotice`, `notices`, `noticesDue`, `notifyDue`                                               |
-| Periods | `savePeriod`, `removePeriod`, `linkCharge` (each with the period's `version`), `periods`           |
-| Hooks   | `openFor`, `jobCloseCheck`, `assertNoneOpen`, `contactInUse`, `onStockEvent`, `rebuild`            |
+| Group   | Methods                                                                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Items   | `receive`, `update` (`version` required), `get`, `list`, `byLabel`, `history`                                                                       |
+| Custody | `place`, `placeByScan`, `takeOut`, `markReady`, `release`, `releaseByScan`, `undoRelease`, `exchange`, `swapBins`, `cancel`, `remove`, `checkLabel` |
+| Bins    | `resolveBin`, `suggestBins`, `binContents`, `occupancy`, `binGrid`, `shelves`                                                                       |
+| Reports | `weeklyFlow`, `pickList`, `uncollected`, `endingPeriods`, `noticeLog`                                                                               |
+| Notices | `recordNotice`, `notices`, `noticesDue`, `notifyDue`                                                                                                |
+| Periods | `savePeriod`, `removePeriod`, `linkCharge` (each with the period's `version`), `periods`                                                            |
+| Hooks   | `openFor`, `openForAsset`, `jobCloseCheck`, `assertNoneOpen`, `contactInUse`, `onStockEvent`, `rebuild`                                             |
 
 ### Testing (`@handijitcom/domain-safekeeping/testing`)
 
@@ -190,7 +190,7 @@ does not replay to, a bin holding two items, a stored item in a removed or forei
 ## Events
 
 `onEvent` is told inside each write's transaction (a hook that throws undoes the write):
-`safekeeping.custody.recorded`, `safekeeping.item.changed`, `safekeeping.notice.recorded`,
+`safekeeping.custody.recorded`, `safekeeping.item.changed`, `safekeeping.item.removed`, `safekeeping.notice.recorded`,
 `safekeeping.period.changed`.
 
 ## Semantics
@@ -205,6 +205,16 @@ does not replay to, a bin holding two items, a stored item in a removed or forei
 - **Hand-back.** The scanned label must be the item's (or, at a job's delivery, one of the job's
   open items); otherwise `labelMismatch` with `details.problem` (`empty`, `unknown`,
   `other_item`) and nothing is written. A lost label is an override with its reason.
+- **Putting a mistake right.** `undoRelease` opens a handed-back item again: in the bin given, else in
+  the bin it left when that is free, else out of the bins; the weekly report does not count that
+  hand-back. `remove` deletes an intake with its periods, whatever its status (what was charged is the
+  program's to take back). `swapBins` changes two stored items' bins. `cancel` needs no reason.
+- **Season change.** `exchange` hands a kept item over and puts the goods received in its bin, in one
+  write and without a scan.
+- **One car, two sets.** With `ask: { sameAsset: true }` an intake for an object that already has open
+  goods of that type is refused with a question (`sameAsset`, `details.accept: "same_asset"`): the
+  same input with that word in `accept` is the yes. `openForAsset` lists them.
+- **A day without a year** (`isMonthDay("10-15")`): a season's first day; one that every year has.
 - **Waiting.** An open item waits from the day it was ready, or the day after its last storage
   period ended, whichever is earlier. `uncollected` lists them, the longest first;
   `noticesDue`/`notifyDue` tell each stint of waiting once per step (7, 15, 30 days by default),
@@ -234,9 +244,9 @@ the data builders give what they read. Render them with `@handijitcom/doc-templa
 ## Errors
 
 `SafekeepingError` is data's `ServiceError` (it crosses the bridge whole). Codes: `INVALID`,
-`NOT_FOUND`, `WRONG_STATUS` (`closed`, `notStored`, `passive`, `nothingOpen`), `CONFLICT`
+`NOT_FOUND`, `WRONG_STATUS` (`closed`, `notStored`, `passive`, `nothingOpen`, `notReleased`), `CONFLICT`
 (`labelTaken`, `otherWarehouse`, `sameBin`, `binOccupied`, `overlap`, `otherItem`, `stepTaken`)
-and `BLOCKED` (`labelMismatch`, `openSafekeeping`); the name in parentheses is
+and `BLOCKED` (`labelMismatch`, `openSafekeeping`, `sameAsset`); the name in parentheses is
 `details.reason`. A stale `version` is data's `VERSION_CONFLICT`.
 
 ## Merged cards

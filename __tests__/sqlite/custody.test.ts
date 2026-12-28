@@ -154,10 +154,12 @@ describe("take-out, ready and cancellation", () => {
     const { sk, bin, receive } = setup();
     const item = receive();
     sk.place({ itemId: item.id, binId: bin });
-    expect(why(() => sk.cancel({ itemId: item.id, reason: "" }))).toEqual([
-      "INVALID",
-      "reason",
-    ]);
+    expect(
+      why(() => sk.cancel({ itemId: item.id, reason: "x".repeat(501) }))
+    ).toEqual(["INVALID", "reason"]);
+    // The reason is not asked for: a program may leave it out.
+    const plain = receive();
+    expect(sk.cancel({ itemId: plain.id }).status).toBe("cancelled");
     const cancelled = sk.cancel({ itemId: item.id, reason: "Yanlış müşteri" });
     expect(cancelled).toMatchObject({
       status: "cancelled",

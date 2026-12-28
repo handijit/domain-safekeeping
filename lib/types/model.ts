@@ -256,6 +256,9 @@ type GridBin = Bin & { item: Item | null };
 /** The occupancy grid of a warehouse or a block: its bins, and how many hold an item. */
 type BinGrid = Occupancy & { cells: GridBin[] };
 
+/** What a season change answers: the item handed over and the one received. */
+type ExchangeResult = { released: Item; received: Item };
+
 /** One week of the intake and hand-back report (weeks start on Monday, company days). */
 type FlowWeek = {
   /** The Monday of the week; a week cut by the range counts only its days inside. */
@@ -282,6 +285,7 @@ export type {
   CustodyEvent,
   CustodyKind,
   EndingPeriodRow,
+  ExchangeResult,
   FlowWeek,
   GridBin,
   Item,

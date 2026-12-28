@@ -41,6 +41,7 @@ describe("the public API", () => {
         "dueNoticeStep",
         "expectedNotices",
         "foldCustody",
+        "isMonthDay",
         "isOpenStatus",
         "isRecordRef",
         "labelKey",

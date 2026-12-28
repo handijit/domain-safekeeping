@@ -6,6 +6,23 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `undoRelease({ itemId, binId?, note? })`: a hand-back taken back. The item is open again, in the bin it left when that
+  is free, else out of the bins. The weekly report does not count that hand-back.
+- `remove({ itemId, version, reason? })` deletes an intake made by mistake with its periods; its bin and label are free
+  again. Event `safekeeping.item.removed`.
+- `exchange({ itemId, handedTo?, incoming, at? })`: a season change in one write, the goods received in the bin of the
+  ones handed over.
+- `swapBins(itemId, otherItemId)` changes two stored items' bins.
+- `openForAsset(asset)`, and option `ask: { sameAsset: true }`: an intake for a car whose set is still kept is asked
+  about (`sameAsset`, `accept: ["same_asset"]`). Off by default.
+- `isMonthDay("10-15")`: whether every year has that day.
+
+### Changed
+
+- `cancel` needs no reason.
+
 ## [1.2.2] - 2026-12-25
 
 ### Fixed

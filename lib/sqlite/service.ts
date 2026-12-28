@@ -14,6 +14,8 @@ import type {
   CustodyEvent,
   EndingPeriodRow,
   EndingQuery,
+  ExchangeInput,
+  ExchangeResult,
   FlowQuery,
   FlowWeek,
   Item,
@@ -42,11 +44,13 @@ import type {
   RecordRef,
   ReleaseByScanInput,
   ReleaseInput,
+  RemoveInput,
   ShelfOccupancy,
   SuggestQuery,
   TakeOutInput,
   UncollectedQuery,
   UncollectedRow,
+  UndoReleaseInput,
 } from "@handijitcom/domain-safekeeping";
 
 import {
@@ -62,16 +66,19 @@ import type { SafekeepingServiceOptions } from "./context";
 import {
   cancel,
   checkLabel,
+  exchange,
   history,
   markReady,
   place,
   placeByScan,
   release,
   releaseByScan,
+  swapBins,
   takeOut,
+  undoRelease,
 } from "./custody";
 import { rebuildPositions } from "./derived";
-import { byLabel, list, receive, update } from "./items";
+import { byLabel, list, receive, remove, update } from "./items";
 import {
   assertNoneOpen,
   contactInUse,
@@ -82,6 +89,7 @@ import {
   notifyDue,
   onStockEvent,
   openFor,
+  openForAsset,
   pickList,
   uncollected,
   weeklyFlow,
@@ -119,7 +127,15 @@ type SafekeepingService = {
   release: (input: ReleaseInput) => Item;
   /** The hand-back at a job's delivery: the scanned label must be one of the job's open items. */
   releaseByScan: (input: ReleaseByScanInput) => Item;
+  /** A hand-back taken back: open again, in its old bin when that is free, else out of the bins. */
+  undoRelease: (input: UndoReleaseInput) => Item;
+  /** A season change: one item handed over, the goods received put in its bin, in one write. */
+  exchange: (input: ExchangeInput) => ExchangeResult;
+  /** Two stored items of a warehouse change bins. */
+  swapBins: (itemId: ItemId, otherItemId: ItemId) => [Item, Item];
   cancel: (input: CancelInput) => Item;
+  /** Deletes an intake with its periods, whatever its status; answers it as it was. */
+  remove: (input: RemoveInput) => Item;
   /** What a scanned label says before the hand-back is confirmed (the screen's red or green). */
   checkLabel: (itemId: ItemId, scan: string) => LabelCheck;
   resolveBin: (warehouseId: WarehouseId, scan: string) => Bin | null;
@@ -155,6 +171,8 @@ type SafekeepingService = {
   notifyDue: (input: NotifyDueInput) => NotifyDueResult;
   /** A job's open items. */
   openFor: (job: RecordRef) => Item[];
+  /** An object's open items (the tyre sets of a car), the oldest first. */
+  openForAsset: (asset: RecordRef) => Item[];
   /** True, or the sentence that keeps the job from closing. */
   jobCloseCheck: (job: RecordRef) => true | string;
   /** Refuses with `OPEN_SAFEKEEPING` while the job has open items. */
@@ -229,7 +247,11 @@ const createSafekeepingService = (
     markReady: (input) => markReady(internals, input),
     release: (input) => release(internals, input),
     releaseByScan: (input) => releaseByScan(internals, input),
+    undoRelease: (input) => undoRelease(internals, input),
+    exchange: (input) => exchange(internals, input),
+    swapBins: (itemId, otherItemId) => swapBins(internals, itemId, otherItemId),
     cancel: (input) => cancel(internals, input),
+    remove: (input) => remove(internals, input),
     checkLabel: (itemId, scan) => checkLabel(internals, itemId, scan),
     resolveBin: (warehouseId, scan) => resolveBin(internals, warehouseId, scan),
     suggestBins: (query) => suggestBins(internals, query),
@@ -254,6 +276,7 @@ const createSafekeepingService = (
     noticesDue: (query) => noticesDue(internals, query),
     notifyDue: (input) => notifyDue(internals, input),
     openFor: (job) => openFor(internals, job),
+    openForAsset: (asset) => openForAsset(internals, asset),
     jobCloseCheck: (job) => jobCloseCheck(internals, job),
     assertNoneOpen: (job) => assertNoneOpen(internals, job),
     contactInUse: (contactId) => contactInUse(internals, contactId),

@@ -21,6 +21,12 @@ type SafekeepingEvent =
       readonly itemId: ItemId;
       readonly job: RecordRef | null;
     }
+  /** An intake was deleted with its storage periods. */
+  | {
+      readonly type: "safekeeping.item.removed";
+      readonly itemId: ItemId;
+      readonly job: RecordRef | null;
+    }
   /** A notice was logged. */
   | {
       readonly type: "safekeeping.notice.recorded";

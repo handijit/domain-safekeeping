@@ -13,12 +13,13 @@ import type {
  * - `NOT_FOUND`: the record does not exist (any more): an item, a period, a bin, a warehouse, an
  *   account, a scanned label.
  * - `WRONG_STATUS`: the record's state does not take the change: an item handed back or
- *   cancelled, one not in a bin, a passive warehouse or bin, a job with nothing to hand back.
+ *   cancelled, one not handed back (`notReleased`), one not in a bin, a passive warehouse or bin, a job with nothing to hand back.
  * - `CONFLICT`: another record holds the place: a label in use, a bin holding another item
  *   (`binOccupied`), an overlapping period, a notice step already told, a bin or label of
  *   another warehouse.
  * - `BLOCKED`: something stands in the way: a scanned label that is not the item's
- *   (`labelMismatch`, nothing is written), a job with goods still kept (`openSafekeeping`).
+ *   (`labelMismatch`, nothing is written), a job with goods still kept (`openSafekeeping`). Also a
+ *   question (`sameAsset`): the same input with `details.accept` in its `accept` is the yes.
  *
  * `details.reason` names the refusal (`SafekeepingRefusal`). A stale `version` is data's
  * `VERSION_CONFLICT`.
@@ -34,6 +35,7 @@ const SAFEKEEPING_REFUSAL_CODES = Object.freeze({
   notStored: "WRONG_STATUS",
   passive: "WRONG_STATUS",
   nothingOpen: "WRONG_STATUS",
+  notReleased: "WRONG_STATUS",
   labelTaken: "CONFLICT",
   otherWarehouse: "CONFLICT",
   sameBin: "CONFLICT",
@@ -43,6 +45,7 @@ const SAFEKEEPING_REFUSAL_CODES = Object.freeze({
   stepTaken: "CONFLICT",
   labelMismatch: "BLOCKED",
   openSafekeeping: "BLOCKED",
+  sameAsset: "BLOCKED",
 } as const satisfies Record<string, SafekeepingErrorCode>);
 
 /** The refusal behind an error, in its `details.reason`. */

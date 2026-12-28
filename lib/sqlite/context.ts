@@ -46,6 +46,14 @@ type SafekeepingServiceOptions = {
    * node's number prefix so two branches never print the same label.
    */
   labels?: { prefix?: string; width?: number };
+  /** Questions an intake asks before it writes; none by default. */
+  ask?: {
+    /**
+     * The object (a car) already has open goods of the type kept: `sameAsset`, answered with
+     * `accept: ["same_asset"]`.
+     */
+    sameAsset?: boolean;
+  };
 };
 
 /** An item row joined with its position, its bin and its owner's account. */
@@ -156,6 +164,7 @@ type Internals = {
   readonly texts: SafekeepingTexts;
   readonly types: ReadonlySet<string>;
   readonly labels: { prefix: string; width: number };
+  readonly asksSameAsset: boolean;
   readonly stores: {
     readonly item: Store;
     readonly custody: Store;
@@ -235,6 +244,7 @@ const makeInternals = (
     texts,
     types: new Set(options.types ?? []),
     labels: { prefix: labels.prefix ?? "E", width: labels.width ?? 6 },
+    asksSameAsset: options.ask?.sameAsset === true,
     stores: {
       item: createStore(data, SAFEKEEPING_TABLES.item),
       custody: createStore(data, SAFEKEEPING_TABLES.custody),

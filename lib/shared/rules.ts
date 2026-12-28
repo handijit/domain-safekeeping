@@ -1,4 +1,4 @@
-import { isId, uniqueKey } from "@handijitcom/data";
+import { isCalendarDate, isId, uniqueKey } from "@handijitcom/data";
 import type { FieldIssue } from "@handijitcom/data";
 import { addDays } from "@handijitcom/date";
 import { toUpperTr } from "@handijitcom/tr";
@@ -177,6 +177,15 @@ const zonesFor = (
   return null;
 };
 
+/**
+ * Whether `MM-DD` is a day every year has (a season's first day): neither 31 February nor
+ * 29 February, which most years lack.
+ */
+const isMonthDay = (value: unknown): boolean =>
+  typeof value === "string" &&
+  /^\d{2}-\d{2}$/.test(value) &&
+  isCalendarDate(`2001-${value}`);
+
 /** One custody line as the fold reads it, in ledger order. */
 type FoldEvent = {
   kind: CustodyKind;
@@ -198,7 +207,8 @@ type Position = {
  * Replays an item's custody lines in ledger order (`occurred_at`, `created_at`, `id`) into its
  * position. Every line sets what it says whatever came before, so two files that hold the same
  * lines (after a sync) arrive at the same position; the service refuses a line its item's
- * position does not allow before writing it. Null for an item without lines.
+ * position does not allow before writing it. A placement or a take-out after the hand-back is
+ * the hand-back taken back: the item is open again. Null for an item without lines.
  */
 const foldCustody = (events: readonly FoldEvent[]): Position | null => {
   let position: Position | null = null;
@@ -222,10 +232,17 @@ const foldCustody = (events: readonly FoldEvent[]): Position | null => {
           status: "stored",
           binId: event.binId,
           statusAt: at,
+          closedAt: null,
         };
         break;
       case "take_out":
-        position = { ...was, status: "out", binId: null, statusAt: at };
+        position = {
+          ...was,
+          status: "out",
+          binId: null,
+          statusAt: at,
+          closedAt: null,
+        };
         break;
       case "ready":
         position = { ...was, readyAt: at };
@@ -288,6 +305,7 @@ export {
   dueNoticeStep,
   expectedNotices,
   foldCustody,
+  isMonthDay,
   isOpenStatus,
   isRecordRef,
   labelKey,

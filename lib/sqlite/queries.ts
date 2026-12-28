@@ -35,7 +35,7 @@ import type {
 import { openInWarehouse, openUnder } from "./bins";
 import { ITEM_SELECT, toItem } from "./context";
 import type { Internals, ItemRow } from "./context";
-import { pageSize, readCursor } from "./items";
+import { openOfAsset, pageSize, readCursor } from "./items";
 import {
   NOTICE_COLUMNS,
   PERIOD_COLUMNS,
@@ -306,7 +306,7 @@ const notifyDue = (
 /**
  * The weekly intake and hand-back report of a warehouse between two company days (the
  * occupancy screen's two seasons side by side): per week from Monday, the intakes and the
- * hand-backs, cancelled intakes aside.
+ * hand-backs, cancelled intakes and hand-backs taken back (a line follows them) aside.
  */
 const weeklyFlow = (internals: Internals, query: FlowQuery): FlowWeek[] => {
   const from = calendarDay(internals, query.from, "from");
@@ -324,7 +324,10 @@ const weeklyFlow = (internals: Internals, query: FlowQuery): FlowWeek[] => {
      JOIN safekeeping_position p ON p.item_id = i.id
      WHERE k.kind IN ('intake', 'release') AND k.occurred_at >= ? AND k.occurred_at < ?
        AND i.warehouse_id = ? AND i.deleted_at IS NULL
-       AND p.status <> 'cancelled'`
+       AND p.status <> 'cancelled'
+       AND (k.kind <> 'release' OR NOT EXISTS (SELECT 1 FROM safekeeping_custody n
+         WHERE n.item_id = k.item_id
+           AND (n.occurred_at, n.created_at, n.id) > (k.occurred_at, k.created_at, k.id)))`
   );
   const end = addDays(to, 1);
   const weeks: FlowWeek[] = [];
@@ -477,6 +480,13 @@ const openFor = (internals: Internals, job: RecordRef): Item[] => {
     .map(toItem);
 };
 
+/** An object's open items (a car's tyre sets), the oldest first. */
+const openForAsset = (internals: Internals, asset: RecordRef): Item[] => {
+  if (!isRecordRef(asset))
+    internals.fail("invalid", internals.texts.items.refInvalid, "asset");
+  return openOfAsset(internals, asset);
+};
+
 /**
  * Whether a job may close: true, or the sentence naming its open goods (the shape of
  * `@handijitcom/workflow`'s requirement check, `({ subjectType, subjectId }) => …`).
@@ -545,6 +555,7 @@ export {
   notifyDue,
   onStockEvent,
   openFor,
+  openForAsset,
   pickList,
   uncollected,
   weeklyFlow,

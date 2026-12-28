@@ -5,6 +5,7 @@ import {
   expectedNotices,
   fillText,
   foldCustody,
+  isMonthDay,
   isOpenStatus,
   isRecordRef,
   isSafekeepingError,
@@ -21,6 +22,15 @@ import {
   waitingSinceOf,
   weekCodeProblem,
 } from "../../lib";
+
+describe("a day without a year", () => {
+  test("is one every year has", () => {
+    for (const day of ["01-01", "10-15", "02-28", "12-31"])
+      expect(isMonthDay(day)).toBe(true);
+    for (const day of ["02-31", "02-29", "13-01", "00-10", "1-5", "", null, 5])
+      expect(isMonthDay(day)).toBe(false);
+  });
+});
 
 describe("labels", () => {
   test("a scan and a printed code compare by their folded key", () => {

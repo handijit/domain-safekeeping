@@ -23,6 +23,8 @@ const SAFEKEEPING_TEXTS = {
     atBeforeLast:
       "Bu işlemin zamanı emanetin son hareketinden ({last}) önce olamaz.",
     plannedInvalid: "Planlanan çıkış günü geçersiz.",
+    sameAsset:
+      "Bunun rafta zaten bir emaneti var ({labels}). Yine de yeni kayıt açılsın mı?",
   },
   tire: {
     sizeRequired: "Lastik ebadını yazın (ör. 205/55 R16).",
@@ -80,6 +82,9 @@ const SAFEKEEPING_TEXTS = {
       "Teslim için etiketi okutun ya da etiket yoksa nedenini yazarak onaylayın; ikisi birden olmaz.",
     alreadyClosed: "Bu emanet {status}.",
     jobNothingOpen: "Bu işte teslim edilecek emanet yok.",
+    notReleased: "Bu emanet teslim edilmemiş; geri alınacak bir teslim yok.",
+    releaseUndone: "Teslim geri alındı",
+    swapSame: "Yerini değiştirmek için iki ayrı emanet seçin.",
   },
   notices: {
     channelUnknown: "Bildirim kanalı tanınmıyor.",

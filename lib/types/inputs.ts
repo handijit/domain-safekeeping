@@ -47,6 +47,8 @@ type ReceiveInput = {
   binId?: LocationId | null;
   /** The company's day it is planned to leave, or null. */
   plannedOutOn?: string | null;
+  /** The questions answered with yes (`details.accept` of the refusal): `same_asset`. */
+  accept?: readonly string[];
 };
 
 /** Changes to an item's own columns, under its `version` (the optimistic lock, required). */
@@ -119,7 +121,28 @@ type ReleaseByScanInput = {
 };
 
 /** The cancellation of an intake made by mistake. */
-type CancelInput = { itemId: ItemId; reason: string; at?: string };
+type CancelInput = { itemId: ItemId; reason?: string; at?: string };
+
+/** A hand-back taken back: into `binId`, else the bin it left when that is still free. */
+type UndoReleaseInput = {
+  itemId: ItemId;
+  binId?: LocationId | null;
+  note?: string;
+};
+
+/** An intake deleted altogether, under its `version`. */
+type RemoveInput = { itemId: ItemId; version: number; reason?: string };
+
+/** A season change: the kept item is handed over and the one received takes its bin. */
+type ExchangeInput = {
+  /** The item handed over. */
+  itemId: ItemId;
+  handedTo?: string;
+  /** What is received; without a `binId` it goes where the other lay. */
+  incoming: ReceiveInput;
+  /** The moment of both; default now. */
+  at?: string;
+};
 
 /** A notice sent to the owner of a waiting item. */
 type NoticeInput = {
@@ -255,6 +278,7 @@ type NoticeLogQuery = {
 export type {
   CancelInput,
   EndingQuery,
+  ExchangeInput,
   FlowQuery,
   ItemPatch,
   ItemQuery,
@@ -270,8 +294,10 @@ export type {
   ReceiveInput,
   ReleaseByScanInput,
   ReleaseInput,
+  RemoveInput,
   SuggestQuery,
   TakeOutInput,
   TireInput,
   UncollectedQuery,
+  UndoReleaseInput,
 };

@@ -6,9 +6,12 @@ import {
   LIMITS,
 } from "@handijitcom/domain-safekeeping";
 import type {
+  Bin,
   CancelInput,
   CustodyEvent,
   CustodyKind,
+  ExchangeInput,
+  ExchangeResult,
   Item,
   LabelCheck,
   PlaceByScanInput,
@@ -17,14 +20,15 @@ import type {
   ReleaseByScanInput,
   ReleaseInput,
   TakeOutInput,
+  UndoReleaseInput,
   Verification,
 } from "@handijitcom/domain-safekeeping";
 
-import { assertPlaceable, binById, resolveBin } from "./bins";
+import { assertPlaceable, binById, binContents, resolveBin } from "./bins";
 import { NOTE_MAX } from "./context";
 import type { Internals } from "./context";
 import { lastLineAt, writeCustody } from "./custody-write";
-import { byLabel } from "./items";
+import { byLabel, checkAccount, receive } from "./items";
 import { openFor } from "./queries";
 
 /** The item, refused when it is no longer with the business. */
@@ -285,11 +289,126 @@ const releaseByScan = (internals: Internals, input: ReleaseByScanInput): Item =>
     });
   });
 
+/** Whether an item fits a bin now; the refusal's reason does not matter. */
+const fits = (internals: Internals, item: Item, bin: Bin): boolean =>
+  bin.warehouseId === item.warehouseId &&
+  bin.isLeaf &&
+  bin.status === "active" &&
+  binContents(internals, bin.id) === null;
+
+/** The bin the item left when it was handed back, or null when it was in none. */
+const leftBin = (internals: Internals, itemId: string): string | null =>
+  internals.get<{ bin: string | null }>(
+    `SELECT bin_location_id AS bin FROM safekeeping_custody
+     WHERE item_id = ? AND kind IN ('intake', 'place', 'take_out')
+     ORDER BY occurred_at DESC, created_at DESC, id DESC LIMIT 1`,
+    itemId
+  )!.bin;
+
+/**
+ * Takes a hand-back back: the item is open again, in the bin given, else in the bin it left when
+ * that is free, else out of the bins (`out`). The hand-back stays in the ledger under the line
+ * that took it back.
+ */
+const undoRelease = (internals: Internals, input: UndoReleaseInput): Item =>
+  internals.data.transaction(() => {
+    const t = internals.texts;
+    const item = internals.requireItem(input.itemId);
+    if (item.status !== "released")
+      internals.fail("notReleased", t.custody.notReleased, "itemId");
+    // Its owner may have been removed since: nothing open held the card.
+    checkAccount(internals, item.accountId);
+    const note = noteOf(internals, input.note);
+    const at = internals.moment(undefined, null);
+    const reason = t.custody.releaseUndone;
+    const wanted = input.binId ?? null;
+    const known = wanted ?? leftBin(internals, item.id);
+    const bin = known === null ? undefined : binById(internals, known);
+    if (wanted !== null) {
+      if (bin === undefined)
+        internals.fail("notFound", t.bins.notFound, "binId");
+      assertPlaceable(internals, item, bin);
+    }
+    writeCustody(
+      internals,
+      item,
+      bin !== undefined && fits(internals, item, bin)
+        ? { kind: "place", at, binId: bin.id, reason, note }
+        : { kind: "take_out", at, reason, note }
+    );
+    return internals.requireItem(item.id);
+  });
+
+/** Two items stored in each other's bin change places, whatever the bins' state is. */
+const swapBins = (
+  internals: Internals,
+  itemId: string,
+  otherItemId: string
+): [Item, Item] =>
+  internals.data.transaction(() => {
+    const t = internals.texts;
+    if (itemId === otherItemId)
+      internals.fail("invalid", t.custody.swapSame, "otherItemId");
+    const stored = (id: string, field: string) => {
+      const item = openItem(internals, id);
+      const { bin } = item;
+      if (bin === null) internals.fail("notStored", t.custody.notStored, field);
+      return { item, binId: bin.id };
+    };
+    const one = stored(itemId, "itemId");
+    const other = stored(otherItemId, "otherItemId");
+    if (one.item.warehouseId !== other.item.warehouseId)
+      internals.fail("otherWarehouse", t.bins.otherWarehouse, "otherItemId");
+    const at = internals.moment(undefined, null);
+    writeCustody(internals, one.item, {
+      kind: "place",
+      at,
+      binId: other.binId,
+    });
+    writeCustody(internals, other.item, {
+      kind: "place",
+      at,
+      binId: one.binId,
+    });
+    return [internals.requireItem(itemId), internals.requireItem(otherItemId)];
+  });
+
+/**
+ * A season change in one write: the kept item is handed over (chosen on screen, no scan) and
+ * the goods received take its bin. A refusal of either leaves both as they were.
+ */
+const exchange = (
+  internals: Internals,
+  { itemId, handedTo, incoming, at: given }: ExchangeInput
+): ExchangeResult =>
+  internals.data.transaction(() => {
+    const item = openItem(internals, itemId);
+    const to = internals.text(
+      handedTo,
+      LIMITS.handedTo,
+      "handedTo",
+      internals.texts.custody.handedToLong
+    );
+    const at = internals.moment(given, lastLineAt(internals, item.id));
+    writeCustody(internals, item, { kind: "release", at, handedTo: to });
+    const received = receive(internals, {
+      ...incoming,
+      at,
+      binId: incoming.binId ?? item.bin?.id ?? null,
+    });
+    return { released: internals.requireItem(item.id), received };
+  });
+
 /** Cancels an intake made by mistake; the bin is freed and the item closes. */
 const cancel = (internals: Internals, input: CancelInput): Item =>
   internals.data.transaction(() => {
     const item = openItem(internals, input.itemId);
-    const reason = reasonOf(internals, input.reason);
+    const reason = internals.text(
+      input.reason,
+      LIMITS.reason,
+      "reason",
+      internals.texts.custody.reasonLong
+    );
     const at = internals.moment(input.at, lastLineAt(internals, item.id));
     writeCustody(internals, item, { kind: "cancel", at, reason });
     return internals.requireItem(item.id);
@@ -348,11 +467,14 @@ const history = (internals: Internals, itemId: string): CustodyEvent[] =>
 export {
   cancel,
   checkLabel,
+  exchange,
   history,
   markReady,
   place,
   placeByScan,
   release,
   releaseByScan,
+  swapBins,
   takeOut,
+  undoRelease,
 };
