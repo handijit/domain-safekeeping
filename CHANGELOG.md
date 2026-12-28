@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
 ### Added
 
 - `undoRelease({ itemId, binId?, note? })`: a hand-back taken back. The item is open again, in the bin it left when that
